@@ -15,6 +15,20 @@ npm run demo
 
 Open `demo.html` in your browser. Try the knowledge check and reload the page. Progress is saved in browser storage when available. Use the same browser and path. Some browsers restrict storage for local files. Clearing storage removes progress.
 
+## Study chats
+
+The home composer opens the ongoing Discendry conversation. Try “Plan my week around Swift”, “Quiz me on memory” or “Add a lesson on sampling”. The offline guide searches the catalog, assembles a short plan and adapts existing practice into an editable draft. It does not generate new material with a model. Review the destination, evidence and sources before approving. Offline additions stay in browser storage and are excluded from the original course files and exports.
+
+Use the right dock to open history, start a separate chat or return to the coordinator. Send a response back for review when you want to turn it into a lesson. Chats and plans use the current browser profile and path. Anyone using that profile can read them. Switching between a file and a local web server uses separate storage.
+
+## Goals and coordinator context
+
+Open **My goals** to edit your objective, activate courses and choose which comes first. The offline guide uses this order for general study plans, taking one unfinished lesson per active course before returning for another pass. A specific topic takes precedence. Completion marks track activity, not proficiency.
+
+**Academy context** searches the current catalog, saved lesson notes, individual chat messages and pending lesson proposals in this browser. These records do not include other apps or unsubmitted composer text. Course content lives in the export. Personal state is stored in the browser, with no automatic sync across profiles, devices or origins.
+
+When a local provider bridge is configured, the selected provider receives recent chat and course context. Goal sharing and main-chat retrieval of private excerpts are separate opt-ins. The latter retrieves up to five matching excerpts. Review **Context sent** on a reply for source labels. Previous messages can still contain references to older material. These controls govern the player’s requests, not permissions of an external agent running the authoring skill.
+
 ## Study in the player
 
 Search the library or filter by progress. Open a lesson to see the reading and course outline. The panel button in the header opens the outline on small screens. The side arrows move between lessons without marking them complete. The purple line shows your position, while the header counts completed lessons.

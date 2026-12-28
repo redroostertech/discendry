@@ -10,6 +10,41 @@ const { pathToFileURL } = require('node:url');
     page.on('pageerror', (e) => errors.push(e.message));
     const open = (file) => page.goto(pathToFileURL(file).href);
     await open('demo.html');
+    const composer = page.getByLabel('Start a study chat');
+    const dock = page.locator('.chatDock');
+    const opener = page.getByLabel('Open chats', { exact: true });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await opener.evaluate((button) => button.click());
+    const moving = () => dock.evaluate((node) => node.getAnimations().length);
+    assert.equal(await moving(), 1);
+    await dock.evaluate((node) => node.getAnimations()[0].finished);
+    await page.keyboard.press('Escape');
+    assert.equal(await moving(), 1);
+    await opener.waitFor();
+    assert.ok(await opener.evaluate((button) => document.activeElement === button));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await opener.click();
+    assert.equal(await moving(), 0);
+    await page.keyboard.press('Escape');
+    await opener.waitFor();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    console.log('Drawer entrance, Escape, focus return and reduced motion OK');
+    await composer.fill('Plan my week');
+    await composer.press('Enter');
+    await page.getByText('Add to my study plan').click();
+    await page.locator('.studyPlan h3').waitFor();
+    await page.getByLabel('New chat', { exact: true }).click();
+    const input = page.getByLabel('Message', { exact: true });
+    await input.fill('Quiz me');
+    await input.press('Enter');
+    await page.getByText('Send to coordinator').click();
+    await page.getByText('Discard', { exact: true }).click();
+    await page.reload();
+    await page.getByText('Draft discarded.').waitFor();
+    await page.getByLabel('Chat history').click();
+    await page.locator('.chatHistory .chatRow button').first().click();
+    await page.getByLabel('Minimize chats').click();
+    console.log('Main chat, plan, separate conversation, handoff and reload OK');
     await page.locator('.card').first().click();
     await page.getByText('6%', { exact: true }).click();
     await page.getByText('Mark complete', { exact: false }).click();
@@ -39,6 +74,120 @@ const { pathToFileURL } = require('node:url');
     await page.locator('nav').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log('Library filters, local notes, tutor prompt and mobile panel OK');
+    const check = await browser.newPage();
+    check.setDefaultTimeout(3000);
+    const requests = [];
+    const { render } = await import('../skills/discendry/scripts/course.mjs');
+    const sample = require('../examples/reading-data.json');
+    const second = {
+      ...sample,
+      id: 'charts',
+      title: 'Charts',
+      lessons: [{ ...sample.lessons[0], title: 'Read a chart' }],
+    };
+    const demo = render([sample, second]).replace(
+      '<title>',
+      '<meta name="discendry-bridge" content="test"><title>',
+    );
+    await check.route('**/*', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/') return route.fulfill({ body: demo, contentType: 'text/html' });
+      if (path === '/providers')
+        return route.fulfill({
+          json: [{ id: 'codex', name: 'Mock provider', available: true, detail: 'Test' }],
+        });
+      if (path === '/ask') {
+        requests.push(route.request().postDataJSON());
+        return route.fulfill({ json: { text: 'Mock reply ' + requests.length } });
+      }
+      return route.abort();
+    });
+    await check.goto('http://127.0.0.1:47899/');
+    const goals = check.locator('.chatHome .goalAccess');
+    await goals.click();
+    await check.getByLabel('Make Charts first').click();
+    await check.locator('.goalRow textarea').first().fill('Private target');
+    await check.getByText('Save goals').click();
+    await check.evaluate(() =>
+      localStorage.setItem(
+        'discendry:v1:charts:percentage-points:notes',
+        JSON.stringify('Private notebook'),
+      ),
+    );
+    await check.reload();
+    const ask = async (q) => {
+      const box = check.getByLabel('Start a study chat');
+      await box.fill(q);
+      await box.press('Enter');
+    };
+    await ask('Plan my week');
+    assert.match(await check.locator('.chatLog .lessonLink').first().innerText(), /Read a chart/);
+    await check.locator('.chatHome .modeButton').click();
+    await check.getByText('Mock provider', { exact: true }).first().click();
+    await ask('Review my progress');
+    await check.getByText('Mock reply 1').waitFor();
+    assert.doesNotMatch(JSON.stringify(requests[0]), /Private target|Private notebook/);
+    await goals.click();
+    await check.locator('dialog[open] .goalOpt input').check();
+    await check.getByText('Save goals').click();
+    await check.locator('.chatHome').getByText('Academy context').click();
+    await check.locator('dialog[open] .goalOpt input').check();
+    await check.getByLabel('Close context').click();
+    await ask('Review my progress');
+    await check.getByText('Mock reply 2').waitFor();
+    assert.match(requests[1].context, /Private target/);
+    assert.match(requests[1].context, /Private notebook/);
+    await check.getByLabel('New chat', { exact: true }).click();
+    const followup = check.getByLabel('Message', { exact: true });
+    await followup.fill('Charts');
+    await followup.press('Enter');
+    await check.getByText('Mock reply 3').waitFor();
+    assert.match(requests[2].context, /Private target/);
+    assert.doesNotMatch(requests[2].context, /Private notebook/);
+    await check.close();
+    console.log('Goal order, opt-in context and individual chat boundaries OK');
+    const guided = await browser.newPage();
+    guided.setDefaultTimeout(3500);
+    const example = {
+      ...sample,
+      format: 'guided',
+      lessons: [
+        {
+          ...sample.lessons[0],
+          body: '## Predict\n\nWhat is the output?\n\n## Trace\n\n```text\n## inside code\n```',
+          recall: 'Recompute with twice as many samples.',
+        },
+      ],
+    };
+    await guided.route('**/*', (route) =>
+      route.fulfill({ body: render([example]), contentType: 'text/html' }),
+    );
+    await guided.goto('http://127.0.0.1:47898/');
+    await guided.locator('.card').click();
+    await guided.locator('.prediction textarea').fill('A test prediction');
+    await guided.locator('.stepControls button').last().click();
+    assert.equal(
+      await guided
+        .locator('.stepText pre')
+        .innerText()
+        .then((s) => s.trim()),
+      '## inside code',
+    );
+    await guided.reload();
+    await guided.locator('.card').click();
+    await guided.locator('.stepText pre').waitFor();
+    await guided.locator('.tabs').getByText('Evidence').click();
+    assert.match(await guided.locator('blockquote').innerText(), /A test prediction/);
+    await guided.getByText('Independent', { exact: true }).click();
+    await guided.evaluate(() => {
+      const k = Object.keys(localStorage).find((k) => k.endsWith(':review'));
+      localStorage.setItem(k, JSON.stringify({ due: 0 }));
+    });
+    await guided.getByLabel('Discendry library').click();
+    await guided.locator('.recalls summary').first().click();
+    await guided.getByText(example.lessons[0].recall).waitFor();
+    await guided.close();
+    console.log('Guided sections, saved prediction, resume and delayed recall OK');
     if (process.argv[2]) {
       await open(process.argv[2]);
       for (const width of [1280, 390]) {

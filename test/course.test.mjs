@@ -61,3 +61,12 @@ test('refresh preserves the preview path and refuses single exports',t=>{
   assert.notEqual(cli('course','refresh',dir,single).status,0);
   assert.doesNotMatch(readFileSync(single,'utf8'),/private-two/);
 });
+
+test('guided delivery is opt-in and preserves the portable lesson format', () => {
+  const c = sample();
+  assert.throws(() => validate({ ...c, format: 'invalid' }), /Invalid course format/);
+  assert.throws(() => validate({ ...c, id: 'pip-academy', format: 'guided' }), /Invalid course format/);
+  const guided = { ...c, format: 'guided' };
+  assert.deepEqual(validate(guided).lessons, c.lessons);
+  assert.match(render([guided]), /"format":"guided"/);
+});

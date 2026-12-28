@@ -22,7 +22,12 @@ function id(s) {
   requireThat(text(s) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s), 'Use lowercase slug IDs');
 }
 export function validate(c) {
-  fields(c, ['version', 'id', 'title', 'summary', 'lessons']);
+  fields(c, ['version', 'id', 'title', 'summary', 'lessons', 'format']);
+  if ('format' in c)
+    requireThat(
+      c.format === 'guided' && !['pip-academy', 'codewithmike', 'codewithmike-s0'].includes(c.id),
+      'Invalid course format',
+    );
   id(c.id);
   requireThat(
     c.version === 1 && text(c.title) && text(c.summary) && list(c.lessons),
@@ -37,6 +42,7 @@ export function validate(c) {
       'body',
       'practice',
       'evidence',
+      'recall',
       'questions',
       'sources',
       'kind',
@@ -52,7 +58,7 @@ export function validate(c) {
     id(l.id);
     requireThat(!ids.has(l.id), 'Duplicate lesson ' + l.id);
     ids.add(l.id);
-    for (const k of ['kind', 'group', 'policy'])
+    for (const k of ['kind', 'group', 'policy', 'recall'])
       if (k in l) requireThat(text(l[k]), 'Invalid ' + k);
     if (l.track)
       requireThat(['shared', 'mobile', 'web'].includes(l.track), 'Invalid track ' + l.id);
@@ -168,10 +174,13 @@ export function render(courses) {
     /^export /gm,
     '',
   );
+  const goals = readFileSync(new URL('./goals.mjs', import.meta.url), 'utf8');
+  const chat = readFileSync(new URL('./chat.mjs', import.meta.url), 'utf8');
+  const guided = readFileSync(new URL('./guided.mjs', import.meta.url), 'utf8');
   const ui = readFileSync(new URL('./player.mjs', import.meta.url), 'utf8');
   return page
     .replace('/*ENGINE*/', () => engine)
-    .replace('/*PLAYER*/', () => ui)
+    .replace('/*PLAYER*/', () => goals + '\n' + chat + '\n' + guided + '\n' + ui)
     .replace('/*CATALOG*/', () => data);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

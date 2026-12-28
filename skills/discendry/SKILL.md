@@ -40,3 +40,9 @@ Use the adjacent scripts/import.mjs with `pip MODULES_DIR NEW_COURSE_DIR` or `bo
   }]
 }
 ```
+
+## Guided personal courses
+
+For a guided course set the top-level JSON field `"format": "guided"`. Leave the field absent for classic delivery. Preserve imported academy formats. Split body and practice with short `## ` headings outside fenced code. Each heading starts a separate step. Open with a concrete prediction, follow with a worked case, and provide a short independent task before the longer lab. Keep a program and the inputs needed to run it together. Label practice time separately from reading time.
+
+Give an observable result and a failure case in evidence. Put a specific unfamiliar follow-up exercise in the optional lesson field `recall`. Completion schedules it in two days unless the learner already scheduled a review. Use questions that diagnose different mistakes and explain why each answer works. Preview the steps on a small screen and test both an incorrect and a correct attempt. The player saves a prediction, reflection and optional self-rating locally. A self-rating schedules a later review. Completion alone does not certify proficiency.

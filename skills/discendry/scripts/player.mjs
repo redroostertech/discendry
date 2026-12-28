@@ -26,6 +26,67 @@ function button(parent, name, act, cls) {
   b.onclick = act;
   return b;
 }
+function showSheet(dialog) {
+  dialog.onclose = async () => {
+    const effects = dialog.getAnimations?.() || [];
+    await Promise.allSettled(effects.map((effect) => effect.finished));
+    dialog.remove();
+  };
+  dialog.showModal();
+}
+// Leave the panel mounted through dismissal. Reverse an interrupted entrance
+// from its current frame, without replaying motion on content updates.
+function panelMotion(panel) {
+  let motion, resize, entering;
+  return (enter, finish = () => {}) => {
+    if (!panel.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      motion?.cancel();
+      resize?.cancel();
+      motion = resize = null;
+      finish();
+      return;
+    }
+    if (motion) {
+      if (entering !== enter) {
+        motion.reverse();
+        resize?.reverse();
+      }
+    } else {
+      const dock = panel.classList.contains('chatDock');
+      const pinned =
+        dock &&
+        document.documentElement.dataset.dock === 'open' &&
+        !matchMedia('(max-width:900px)').matches;
+      const offset = pinned ? 'calc(100% - var(--rail-size))' : '100%';
+      const rest = dock ? { transform: 'translateX(0)' } : { clipPath: 'inset(0)' };
+      const away = dock
+        ? { transform: 'translateX(' + offset + ')' }
+        : { clipPath: 'inset(0 0 0 100%)' };
+      const timing = {
+        duration: enter ? 350 : 280,
+        easing: enter ? 'cubic-bezier(.2,.78,.22,1)' : 'cubic-bezier(.38,0,.18,1)',
+        direction: 'normal',
+        fill: 'both',
+      };
+      const frames = (closed, opened) => (enter ? [closed, opened] : [opened, closed]);
+      motion = panel.animate(frames(away, rest), timing);
+      // The page edge and the drawer edge must move on the same timeline.
+      if (pinned) {
+        resize = document.body.animate(
+          frames({ marginRight: 'var(--rail-size)' }, { marginRight: 'var(--dock)' }),
+          timing,
+        );
+      }
+    }
+    entering = enter;
+    motion.onfinish = () => {
+      motion.cancel();
+      resize?.cancel();
+      motion = resize = null;
+      finish();
+    };
+  };
+}
 function show(title) {
   root.cleanup?.();
   root.cleanup = null;
@@ -127,6 +188,7 @@ function summary() {
   return score.points + ' points · ' + score.level + ' · ' + score.finished + ' projects built';
 }
 const icons = {
+  monogram: 'M4 3H10C16 3 20 6.5 20 12S16 21 10 21H4Z',
   trophy: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v5m-4 0h8',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
   close: 'M6 6l12 12M6 18L18 6',
@@ -169,6 +231,9 @@ const storage = document.querySelector('#storage');
 function topbar(c) {
   header.replaceChildren();
   const logo = button(header, 'Discendry', library, 'logo');
+  const mark = jellyIcon(logo, 'monogram', 262, 1.45);
+  mark.setAttribute('viewBox', '-1 -1 28 28');
+  logo.prepend(mark);
   logo.setAttribute('aria-label', 'Discendry library');
   if (c) el(header, 'span', c.title, 'courseName');
   else el(header, 'span', 'Course library', 'courseName');
@@ -189,13 +254,16 @@ function cover(p, c) {
     .find(([pattern]) => pattern.test(c.title))
     ?.slice(1) || ['book', 220];
   const art = el(p, 'div', null, 'cover');
+  jellyIcon(art, shape, hue);
+}
+function jellyIcon(art, shape, hue, weight = 1) {
   const s = icon(art, shape);
   const line = s.firstChild;
   s.setAttribute('viewBox', '-5 -5 34 35');
   const layer = (x, y, width, light, alpha) => {
     const path = line.cloneNode();
-    path.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
-    path.setAttribute('stroke-width', width);
+    path.setAttribute('transform', 'translate(' + x * weight + ' ' + y * weight + ')');
+    path.setAttribute('stroke-width', width * weight);
     path.setAttribute('stroke', 'hsla(' + hue + ',94%,' + light + '%,' + alpha + ')');
     s.append(path);
   };
@@ -204,13 +272,17 @@ function cover(p, c) {
   for (let i = 0; i < 14; i++) layer(-i * 0.033, -i * 0.05, 3.25 - i * 0.19, 54 + i * 2, 0.25);
   layer(-0.8, -1.05, 0.22, 98, 0.86);
   layer(0.77, 1.1, 0.17, 93, 0.58);
+  return s;
 }
 function library() {
   show('Library');
   topbar();
+  studyChat.page();
+  studyChat.home(root);
+  recallQueue(root);
   const hero = el(root, 'div', null, 'mast');
   const inner = el(hero, 'div', null, 'wrap');
-  el(inner, 'h1', 'My learning');
+  el(inner, 'h2', 'My learning');
   const filters = el(inner, 'div', null, 'filters');
   const wrap = el(root, 'div', null, 'wrap');
   const row = el(wrap, 'div', null, 'row');
@@ -237,8 +309,11 @@ function library() {
         isPip(c) ? l.kind === 'module' : l.group !== 'resources',
       );
       const count = items.filter((l) => complete(c, l)).length;
+      const resume =
+        c.format === 'guided' &&
+        items.find((l) => !complete(c, l) && l.id === load('discendry:resume:' + c.id));
       if (
-        (filter === 1 && (!count || count === items.length)) ||
+        (filter === 1 && ((!count && !resume) || count === items.length)) ||
         (filter === 2 && count !== items.length) ||
         !c.title.toLowerCase().includes(search.value.trim().toLowerCase())
       )
@@ -246,7 +321,7 @@ function library() {
       const card = button(
         grid,
         null,
-        () => lesson(c, items.find((l) => !complete(c, l)) || items[0]),
+        () => lesson(c, resume || items.find((l) => !complete(c, l)) || items[0]),
         'card',
       );
       cover(card, c);
@@ -263,7 +338,7 @@ function library() {
       el(
         foot,
         'strong',
-        (count === items.length ? 'Review' : count ? 'Continue' : 'Start course') + ' →',
+        (count === items.length ? 'Review' : count || resume ? 'Continue' : 'Start course') + ' →',
       );
     }
     const n = grid.children.length;
@@ -489,10 +564,12 @@ function submission(a, c, l) {
 }
 function lesson(c, l) {
   show(l.title);
+  const guided = c.format === 'guided';
   const items = visible(c),
     i = items.indexOf(l),
     isModule = isPip(c) && l.kind === 'module';
   topbar(c);
+  studyChat.page(c, l);
   const progress = el(header, 'span', null, 'count');
   icon(progress, 'trophy');
   const counter = el(progress, 'span');
@@ -505,8 +582,17 @@ function lesson(c, l) {
   const assistant = button(rail, 'Study assistant', () => switchRail(true));
   assistant.prepend(icon(assistant, 'spark'));
   const mobile = window.matchMedia('(max-width: 800px)');
-  const toggle = tool(header, 'panel', 'Course content', () => setRail(nav.hidden));
-  function setRail(open) {
+  const toggle = tool(header, 'panel', 'Course content', () =>
+    setRail(toggle.getAttribute('aria-expanded') !== 'true'),
+  );
+  const slideRail = panelMotion(nav);
+  function setRail(open, initial = false) {
+    toggle.setAttribute('aria-expanded', open);
+    if (initial) return displayRail(open);
+    if (open) displayRail(true);
+    slideRail(open, () => displayRail(open));
+  }
+  function displayRail(open) {
     nav.hidden = !open;
     layout.classList.toggle('wide', !open);
     toggle.setAttribute('aria-expanded', open);
@@ -516,7 +602,7 @@ function lesson(c, l) {
     setRail(false);
     toggle.focus();
   });
-  setRail(!mobile.matches);
+  setRail(!mobile.matches, true);
   const outline = el(nav, 'div', null, 'outlinePanel');
   const helper = el(nav, 'div', null, 'helper');
   function switchRail(chat) {
@@ -549,6 +635,15 @@ function lesson(c, l) {
     return box;
   }
   const question = editor(helper, 'question', 'What would you like to explore?');
+  button(
+    helper,
+    'Open study chat',
+    () => {
+      setRail(false);
+      studyChat.ask(c, l, question.value);
+    },
+    'primary',
+  );
   const result = el(helper, 'textarea');
   result.hidden = true;
   result.readOnly = true;
@@ -616,9 +711,16 @@ function lesson(c, l) {
       el(
         meta,
         'span',
-        v.kind
-          ? (v.session || v.group || 'Lesson') + ' · ' + v.kind.replace('-student', '')
-          : 'Reading · ' + Math.max(1, Math.ceil(v.body.split(/\s+/).length / 210)) + ' min',
+        c.format === 'guided'
+          ? segments(v.body).length +
+              segments(v.practice).length +
+              2 +
+              ' steps · ' +
+              v.questions.length +
+              ' checks'
+          : v.kind
+            ? (v.session || v.group || 'Lesson') + ' · ' + v.kind.replace('-student', '')
+            : 'Reading · ' + Math.max(1, Math.ceil(v.body.split(/\s+/).length / 210)) + ' min',
       );
       if (v === l) b.setAttribute('aria-current', 'step');
     });
@@ -644,10 +746,10 @@ function lesson(c, l) {
   );
   status.setAttribute('role', 'status');
   el(paper, 'h1', l.title);
-  reading(paper, isBoot(c) ? l.body.replace(/^#{1,2} .+\n/, '') : l.body);
-  if (i > 0)
+  if (!guided) reading(paper, isBoot(c) ? l.body.replace(/^#{1,2} .+\n/, '') : l.body);
+  if (!guided && i > 0)
     tool(stage, 'prev', 'Previous lesson', () => lesson(c, items[i - 1])).classList.add('prev');
-  if (i < items.length - 1)
+  if (!guided && i < items.length - 1)
     tool(stage, 'next', 'Next lesson', () => lesson(c, items[i + 1])).classList.add('next');
   function updateOverflow() {
     slide.classList.toggle('more', slide.scrollHeight - slide.scrollTop - slide.clientHeight > 4);
@@ -674,13 +776,43 @@ function lesson(c, l) {
   });
   const tabs = el(a, 'div', null, 'tabs');
   const body = el(a, 'div', null, 'body');
-  const overview = el(body, 'div');
-  el(overview, 'h2', l.goal, 'goal');
+  if (guided) {
+    line.hidden = true;
+    const info = bar.querySelector('span');
+    info.textContent = '';
+    button(info, 'Lesson reference', () => {
+      const dialog = el(document.body, 'dialog', null, 'goalSheet');
+      dialog.setAttribute('aria-label', 'Lesson reference');
+      const heading = el(dialog, 'div', null, 'row');
+      el(heading, 'h2', 'Lesson reference');
+      tool(heading, 'close', 'Close reference', () => dialog.close());
+      const content = el(dialog, 'div', null, 'goalBody');
+      el(content, 'h3', l.title);
+      el(content, 'p', l.goal);
+      for (const [title, text] of [
+        ['Learn', l.body],
+        ['Practice', l.practice],
+      ]) {
+        const details = el(content, 'details');
+        details.open = title === 'Practice';
+        el(details, 'summary', title);
+        reading(details, text);
+      }
+      showSheet(dialog);
+    });
+  }
+  const guide = guided
+    ? guideLesson({ c, l, a, stage, paper, slide, status, tabs, body, editor, items, i })
+    : null;
+  const overview = guide?.check || el(body, 'div');
+  if (!guided) el(overview, 'h2', l.goal, 'goal');
   if (isBoot(c)) bootTools(overview, c, l);
   if (isPip(c)) pipTools(overview, l);
-  const notes = el(body, 'div');
-  el(notes, 'h2', 'Lesson notes');
-  editor(notes, 'notes', 'Write a note for this lesson…');
+  const notes = guided ? null : el(body, 'div');
+  if (!guided) {
+    el(notes, 'h2', 'Lesson notes');
+    editor(notes, 'notes', 'Write a note for this lesson…');
+  }
   function tab(name, panel) {
     const btn = button(tabs, name, () => {
       for (const child of body.children) child.hidden = child !== panel;
@@ -689,10 +821,12 @@ function lesson(c, l) {
     });
     return btn;
   }
-  const all = tab('Overview', overview);
-  all.setAttribute('aria-pressed', 'true');
-  notes.hidden = true;
-  tab('Notes', notes);
+  const all = !guided && tab('Overview', overview);
+  if (!guided) {
+    all.setAttribute('aria-pressed', 'true');
+    notes.hidden = true;
+    tab('Notes', notes);
+  }
   function jump(name, target) {
     button(tabs, name, () => {
       all.click();
@@ -738,7 +872,7 @@ function lesson(c, l) {
     });
   }
   ticks.forEach((fn) => fn());
-  if (!isBoot(c)) {
+  if (!guided && !isBoot(c)) {
     const task = el(overview, 'section');
     jump('Practice', task);
     el(task, 'h2', 'Practice');
@@ -748,9 +882,10 @@ function lesson(c, l) {
   }
   if (isBoot(c) && ['project', 'assessment', 'walkthrough'].includes(l.kind))
     submission(overview, c, l);
-  const sources = el(overview, 'h2', 'Sources');
+  const sourcePanel = guide?.sources || overview;
+  const sources = el(sourcePanel, 'h2', 'Sources');
   for (const s of l.sources) {
-    const p = el(overview, 'p');
+    const p = el(sourcePanel, 'p');
     if (s.url) {
       const link = el(p, 'a', s.title);
       link.href = s.url;
@@ -758,8 +893,8 @@ function lesson(c, l) {
       link.target = '_blank';
     } else p.textContent = s.title;
   }
-  if (l.questions.length) jump('Knowledge check', el(overview, 'h2', 'Knowledge check'));
-  jump('Resources', sources);
+  if (!guided && l.questions.length) jump('Knowledge check', el(overview, 'h2', 'Knowledge check'));
+  if (!guided) jump('Resources', sources);
   const checks = l.questions.map((q, j) => {
     const group = el(overview, 'fieldset');
     el(group, 'legend', q.ask);
@@ -803,6 +938,11 @@ function lesson(c, l) {
       if (isPip(c)) update(null);
       else {
         if (!complete(c, l) && checks.length && !grade()) return;
+        if (guided) {
+          save(key(c, l) + ':position', 0);
+          const reviewKey = key(c, l) + ':review';
+          if (l.recall && !load(reviewKey)) save(reviewKey, { due: Date.now() + 2 * 86400000 });
+        }
         mark(c, l);
       }
       if (i + 1 < items.length) lesson(c, items[i + 1]);
@@ -812,4 +952,5 @@ function lesson(c, l) {
   );
   el(overview, 'small', 'Self-reported progress');
 }
+const studyChat = createStudyChat();
 library();
