@@ -1,0 +1,16 @@
+*
+!*/
+!.gitignore
+!README.md
+!PLAN.md
+!/package.json
+!/.github/workflows/test.yml
+!/.claude-plugin/plugin.json
+!/.codex-plugin/plugin.json
+!/examples/*.json
+!/skills/discendry/SKILL.md
+!/skills/discendry/assets/player.html
+!/skills/discendry/scripts/*.mjs
+!/test/*.mjs
+!/test/browser.cjs
+node_modules/

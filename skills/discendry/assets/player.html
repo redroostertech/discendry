@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- Discendry preview v1 -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Discendry • Library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ee;color:#162f29;font:17px/1.6 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:18px max(5%,(100% - 1140px)/2);border-bottom:1px solid #cdd4c8}
+button{border:0;font:inherit;cursor:pointer;text-align:left;color:inherit;background:none;padding:0}
+header button{font:bold 26px Georgia;letter-spacing:-1px}header button:before{content:'◩';margin-right:9px;color:#146448}
+header span{margin-left:auto;font-size:13px}main{width:90%;max-width:1140px;margin:52px auto}
+h1,h2,h3{font:normal 2em/1.1 Georgia,serif;margin:16px 0}h1{font-size:clamp(40px,6vw,76px);letter-spacing:-.04em}
+small{font:600 12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#396356}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:22px;margin-top:32px}
+.card{background:#fffef9;padding:30px;border:1px solid #d3dacf;border-radius:14px;display:flex;flex-direction:column;align-items:stretch}
+.card:first-child{background:#163c31;color:#fffff4}.card:first-child small{color:#cde5ae}.card p{flex:1;margin-top:0}
+.card:hover{box-shadow:0 5px 18px #14352619}.card strong{margin-top:18px}
+progress{accent-color:#78a943;width:100%;height:10px}a{color:#175f4a}
+.layout{display:grid;grid-template-columns:260px minmax(0,720px);gap:6vw}article{overflow-wrap:anywhere}
+nav{max-height:80vh;position:sticky;top:16px;overflow:auto}nav button{display:block;width:100%;font-size:14px;padding:10px;border-radius:6px}
+nav button:hover,nav [aria-current]{background:#dce9d5}article h1{font-size:clamp(36px,5vw,56px)}
+.goal{border-left:4px solid #659745;padding-left:18px;margin:26px 0}
+main:focus{outline:none}article p{white-space:pre-wrap}pre{overflow:auto;padding:14px;background:#eae9e2}code{font-size:.9em;background:#eae9e2}table{border-collapse:collapse;font-size:15px}td,th{padding:8px;border:1px solid #bacbb9;text-align:left}.table{overflow:auto}section{margin:32px 0;background:#e6edde;padding:24px;border-radius:12px}
+fieldset{border:0;border-top:1px solid #bdcab8;margin:22px 0;padding:12px 0;min-width:0}
+legend{font-weight:650}label{display:block;padding:9px;cursor:pointer}input{accent-color:#165343}
+.primary{display:inline-block;padding:12px 18px;background:#184b39;color:white;border-radius:8px;margin:12px 10px 12px 0}
+:focus-visible{outline:3px solid #d5842d;outline-offset:3px}
+@media(max-width:760px){.layout{display:block}nav{position:static;max-height:180px;margin-bottom:26px}main{margin-top:28px}header span{font-size:11px}section{padding:16px}}
+</style>
+<header><button onclick="library()" aria-label="Discendry library">Discendry</button><span id="storage">Progress saved in this browser</span></header>
+<main tabindex="-1"></main>
+<script>
+const courses=/*CATALOG*/;
+const root=document.querySelector('main');
+const done=new Set();
+const key=(c,l)=>'discendry:v1:'+c.id+':'+l.id;
+function warn(){document.querySelector('#storage').textContent='Session only • storage unavailable'}
+try{for(const c of courses)for(const l of c.lessons){
+ const k=key(c,l);if(localStorage.getItem(k)==='1')done.add(k)
+}}catch{warn()}
+function el(parent,tag,value,cls){
+ const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;parent.append(n);return n
+}
+function button(parent,name,act,cls){
+ const b=el(parent,'button',name,cls);b.onclick=act;return b
+}
+function show(title){
+ root.replaceChildren();document.title=title+' • Discendry';window.scrollTo(0,0);root.focus({preventScroll:true,focusVisible:false})
+}
+function library(){
+ show('Library');el(root,'small','Course library');el(root,'h1','What will you learn?');
+ const grid=el(root,'div',null,'grid');
+ for(const c of courses){
+  const count=c.lessons.filter(l=>done.has(key(c,l))).length;
+  const next=Math.max(0,c.lessons.findIndex(l=>!done.has(key(c,l))));
+  const card=button(grid,null,()=>lesson(c,next),'card');
+  el(card,'small',count+' / '+c.lessons.length+' lessons complete');
+  el(card,'h2',c.title);el(card,'p',c.summary);
+  const meter=el(card,'progress');meter.max=c.lessons.length;meter.value=count;meter.setAttribute('aria-label','Lessons completed');
+  el(card,'strong',(count===c.lessons.length?'Review':count?'Continue':'Start course')+' →')
+ }
+}
+function inline(parent,line){
+ for(const part of line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)){
+  if(part.startsWith('**')&&part.endsWith('**'))el(parent,'strong',part.slice(2,-2));
+  else if(part.startsWith('`')&&part.endsWith('`'))el(parent,'code',part.slice(1,-1));
+  else parent.append(part)
+ }
+}
+function reading(a,body){
+ let pre=null,table=null;
+ for(const line of body.split('\n')){
+  if(line.startsWith('```')){pre=pre?null:el(a,'pre');continue}
+  if(pre){pre.append(line+'\n');continue}
+  if(line.startsWith('|')&&line.trimEnd().endsWith('|')){
+   if(/^\|[\s|:-]+$/.test(line))continue;
+   const tag=table?'td':'th';
+   if(!table)table=el(el(a,'div',null,'table'),'table');
+   const row=el(table,'tr');
+   for(const cell of line.trim().slice(1,-1).split('|'))inline(el(row,tag),cell.trim());
+   continue
+  }
+  table=null;
+  if(!line.trim())continue;
+  const heading=line.match(/^#{1,5} (.+)$/);
+  inline(el(a,heading?'h2':'p'),heading?heading[1]:line.replace(/^- /,'• '))
+ }
+}
+function lesson(c,i){
+ const l=c.lessons[i];show(l.title);
+ const layout=el(root,'div',null,'layout'),nav=el(layout,'nav'),a=el(layout,'article');
+ button(nav,'← All courses',library);el(nav,'h3',c.title);
+ c.lessons.forEach((v,j)=>{
+  const b=button(nav,(done.has(key(c,v))?'✓ ':j+1+'. ')+v.title,()=>lesson(c,j));
+  if(i===j){b.setAttribute('aria-current','step');nav.scrollTop=b.offsetTop-nav.clientHeight/2}
+ });
+ el(a,'small','Lesson '+(i+1)+' of '+c.lessons.length);el(a,'h1',l.title);el(a,'p',l.goal,'goal');
+ reading(a,l.body);
+ el(a,'h2','Sources');
+ for(const s of l.sources){
+  const p=el(a,'p');if(s.url){const link=el(p,'a',s.title);link.href=s.url;link.rel='noreferrer';link.target='_blank'}else p.textContent=s.title
+ }
+ const task=el(a,'section');el(task,'small','Practice');el(task,'p',l.practice);
+ el(task,'strong','Show what you learned');el(task,'p',l.evidence);
+ const checks=l.questions.map((q,j)=>{
+  const group=el(a,'fieldset');el(group,'legend',q.ask);
+  q.options.forEach((o,k)=>{
+   const label=el(group,'label'),input=el(label,'input');input.type='radio';input.name='q'+j;input.value=k;
+   label.append(' '+o)
+  });
+  const note=el(group,'div');note.setAttribute('aria-live','polite');
+  return ()=>{
+   const chosen=group.querySelector(':checked'),ok=chosen && Number(chosen.value)===q.answer;
+   note.textContent=!chosen?'Choose an answer.':(ok?'Correct. ':'Try again. ')+q.why;return ok
+  }
+ });
+ if(checks.length)button(a,'Check answers',()=>checks.forEach(check=>check()),'primary');
+ const msg=el(a,'p');msg.setAttribute('role','status');
+ button(a,done.has(key(c,l))?'Already complete • Continue →':'Mark complete & continue →',()=>{
+  const k=key(c,l);
+  if(!done.has(k)&&!checks.map(fn=>fn()).every(Boolean)){msg.textContent='Review the questions above before continuing.';return}
+  done.add(k);try{localStorage.setItem(k,'1')}catch{warn()}
+  if(i+1<c.lessons.length)lesson(c,i+1);else library()
+ },'primary');
+ el(a,'small','Self-reported progress')
+}
+library();
+</script>
+</html>

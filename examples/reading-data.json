@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "reading-data",
+  "title": "Reading a data report",
+  "summary": "Check the arithmetic behind a headline and explain what the figures actually support.",
+  "lessons": [
+    {
+      "id": "percentage-points",
+      "title": "How big was the change?",
+      "goal": "Distinguish a percentage point increase from a relative increase.",
+      "body": "A newsletter reports that the share of readers who finished an article rose from 20% to 25%. An editor says it went up by 5%. Is that precise?\n\n## Two ways to measure change\n\nSubtract the old share from the new share to get 5 percentage points. Divide that difference by the original share to get 5 ÷ 20 = 0.25, or a 25% relative increase.\n\nBoth describe the same event. Name the measure so readers know which comparison you made.",
+      "practice": "Write two headlines for a survey where support rose from 40% to 50%. Use a different measure in each headline.",
+      "evidence": "Explain both calculations, name the denominator and give a fresh example without help.",
+      "questions": [
+        {"ask":"Completion rises from 30% to 36%. What is the relative increase?","options":["6%","20%","36%"],"answer":1,"why":"Divide the six-point gain by the initial 30%. The result is 0.20."}
+      ],
+      "sources": [{"title":"Worked example with fictional data. Verify by multiplying 20% by 1.25."}]
+    }
+  ]
+}
