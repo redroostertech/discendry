@@ -2,6 +2,7 @@ const root = document.querySelector('main');
 const done = new Set();
 const key = (c, l) => 'discendry:v1:' + c.id + ':' + l.id;
 function warn() {
+  document.querySelector('#storage').classList.add('warning');
   document.querySelector('#storage').textContent = 'Session only • storage unavailable';
 }
 try {
@@ -26,6 +27,8 @@ function button(parent, name, act, cls) {
   return b;
 }
 function show(title) {
+  root.cleanup?.();
+  root.cleanup = null;
   root.replaceChildren();
   document.title = title + ' • Discendry';
   window.scrollTo(0, 0);
@@ -123,37 +126,157 @@ const complete = (c, l) => (isPip(c) ? score.complete.has(l.id) : done.has(key(c
 function summary() {
   return score.points + ' points · ' + score.level + ' · ' + score.finished + ' projects built';
 }
+const icons = {
+  trophy: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v5m-4 0h8',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+  close: 'M6 6l12 12M6 18L18 6',
+  next: 'M9 5l7 7-7 7',
+  prev: 'M15 5l-7 7 7 7',
+  panel: 'M3 4h18v16H3zM15 4v16M10 9l-3 3 3 3',
+  expand: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  text: 'M3 19L9 5l6 14M5 15h8m4-4h4v8h-4q-4-4 4-4',
+  page: 'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6M9 16h6',
+  spark: 'M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9zM19 2v6m-3-3h6',
+  check: 'M4 12l5 5 11-11',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  chip: 'M5 5h14v14H5zM9 9h6v6H9zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  code: 'M7 7l-5 5 5 5m10-10 5 5-5 5M14 3l-4 18',
+  bot: 'M4 7h16v13H4zM12 7V3H9m0 9v2m6-2v2M1 12v3m22-3v3',
+  chart: 'M4 20h16M5 16v-4m7 4V8m7 8V4',
+  network: 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M8 5l9 5',
+  wave: 'M2 11v2m4-7v12m4-15v18m4-14v10m4-12v14m4-9v4',
+};
+function icon(p, name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(s.namespaceURI, 'path');
+  path.setAttribute('d', icons[name]);
+  s.append(path);
+  p.append(s);
+  return s;
+}
+function tool(p, name, label, act) {
+  const b = button(p, null, act, 'tool');
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  icon(b, name);
+  return b;
+}
+const header = document.querySelector('header');
+const storage = document.querySelector('#storage');
+function topbar(c) {
+  header.replaceChildren();
+  const logo = button(header, 'Discendry', library, 'logo');
+  logo.setAttribute('aria-label', 'Discendry library');
+  if (c) el(header, 'span', c.title, 'courseName');
+  else el(header, 'span', 'Course library', 'courseName');
+  header.append(storage);
+  document.body.className = c ? 'studying' : '';
+}
+function cover(p, c) {
+  // Stroke each silhouette as a layered, rounded extrusion under one light.
+  const [shape, hue] = [
+    [/crypt/i, 'lock', 264],
+    [/deploy/i, 'network', 157],
+    [/GPU|CPU/i, 'chip', 211],
+    [/language model/i, 'wave', 26],
+    [/robot/i, 'bot', 185],
+    [/sales/i, 'chart', 347],
+    [/swift|code/i, 'code', 14],
+  ]
+    .find(([pattern]) => pattern.test(c.title))
+    ?.slice(1) || ['book', 220];
+  const art = el(p, 'div', null, 'cover');
+  const s = icon(art, shape);
+  const line = s.firstChild;
+  s.setAttribute('viewBox', '-5 -5 34 35');
+  const layer = (x, y, width, light, alpha) => {
+    const path = line.cloneNode();
+    path.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+    path.setAttribute('stroke-width', width);
+    path.setAttribute('stroke', 'hsla(' + hue + ',94%,' + light + '%,' + alpha + ')');
+    s.append(path);
+  };
+  line.remove();
+  for (let i = 18; i >= 0; i--) layer(i * 0.09, i * 0.13, 3.35, 43 + i * 0.8, 0.32);
+  for (let i = 0; i < 14; i++) layer(-i * 0.033, -i * 0.05, 3.25 - i * 0.19, 54 + i * 2, 0.25);
+  layer(-0.8, -1.05, 0.22, 98, 0.86);
+  layer(0.77, 1.1, 0.17, 93, 0.58);
+}
 function library() {
   show('Library');
-  el(root, 'small', 'Course library');
-  el(root, 'h1', 'What will you learn?');
-  const grid = el(root, 'div', null, 'grid');
-  for (const c of courses) {
-    const items = visible(c).filter((l) =>
-      isPip(c) ? l.kind === 'module' : l.group !== 'resources',
-    );
-    const count = items.filter((l) => complete(c, l)).length;
-    const card = button(
-      grid,
-      null,
-      () => lesson(c, items.find((l) => !complete(c, l)) || items[0]),
-      'card',
-    );
-    el(card, 'small', count + ' / ' + items.length + ' lessons complete');
-    el(card, 'h2', c.title);
-    el(card, 'p', c.summary);
-    if (isPip(c)) el(card, 'span', summary(), 'pill');
-    if (isBoot(c)) el(card, 'span', track === 'web' ? 'Web track' : 'Mobile track', 'pill');
-    const meter = el(card, 'progress');
-    meter.max = items.length;
-    meter.value = count;
-    meter.setAttribute('aria-label', 'Lessons completed');
-    el(
-      card,
-      'strong',
-      (count === items.length ? 'Review' : count ? 'Continue' : 'Start course') + ' →',
-    );
+  topbar();
+  const hero = el(root, 'div', null, 'mast');
+  const inner = el(hero, 'div', null, 'wrap');
+  el(inner, 'h1', 'My learning');
+  const filters = el(inner, 'div', null, 'filters');
+  const wrap = el(root, 'div', null, 'wrap');
+  const row = el(wrap, 'div', null, 'row');
+  const label = el(row, 'h2');
+  const field = el(row, 'div', null, 'field');
+  icon(field, 'search');
+  const search = el(field, 'input');
+  search.type = 'search';
+  search.placeholder = 'Search my courses';
+  search.setAttribute('aria-label', search.placeholder);
+  const grid = el(wrap, 'div', null, 'grid');
+  let filter = 0;
+  const tabs = ['All courses', 'In progress', 'Completed'].map((name, j) =>
+    button(filters, name, () => {
+      filter = j;
+      draw();
+    }),
+  );
+  function draw() {
+    grid.replaceChildren();
+    tabs.forEach((b, j) => b.setAttribute('aria-pressed', j === filter));
+    for (const c of courses) {
+      const items = visible(c).filter((l) =>
+        isPip(c) ? l.kind === 'module' : l.group !== 'resources',
+      );
+      const count = items.filter((l) => complete(c, l)).length;
+      if (
+        (filter === 1 && (!count || count === items.length)) ||
+        (filter === 2 && count !== items.length) ||
+        !c.title.toLowerCase().includes(search.value.trim().toLowerCase())
+      )
+        continue;
+      const card = button(
+        grid,
+        null,
+        () => lesson(c, items.find((l) => !complete(c, l)) || items[0]),
+        'card',
+      );
+      cover(card, c);
+      el(card, 'h2', c.title);
+      el(card, 'p', c.summary);
+      if (isPip(c)) el(card, 'span', summary(), 'pill');
+      if (isBoot(c)) el(card, 'span', track === 'web' ? 'Web track' : 'Mobile track', 'pill');
+      const meter = el(card, 'progress');
+      meter.max = items.length;
+      meter.value = count;
+      meter.setAttribute('aria-label', 'Lessons completed');
+      const foot = el(card, 'div', null, 'row');
+      el(foot, 'span', count + ' / ' + items.length + ' lessons');
+      el(
+        foot,
+        'strong',
+        (count === items.length ? 'Review' : count ? 'Continue' : 'Start course') + ' →',
+      );
+    }
+    const n = grid.children.length;
+    label.textContent = n + (n === 1 ? ' course' : ' courses');
+    if (!n)
+      el(
+        grid,
+        'p',
+        search.value ? 'No courses match this search.' : 'No courses in this view yet.',
+      );
   }
+  search.oninput = draw;
+  draw();
 }
 function download(name, payload, type = 'application/json') {
   const link = document.createElement('a');
@@ -369,15 +492,89 @@ function lesson(c, l) {
   const items = visible(c),
     i = items.indexOf(l),
     isModule = isPip(c) && l.kind === 'module';
+  topbar(c);
+  const progress = el(header, 'span', null, 'count');
+  icon(progress, 'trophy');
+  const counter = el(progress, 'span');
   const layout = el(root, 'div', null, 'layout'),
     nav = el(layout, 'nav'),
     a = el(layout, 'article');
-  button(nav, '← All courses', library);
-  el(nav, 'h3', c.title);
+  nav.setAttribute('aria-label', 'Course content');
+  const rail = el(nav, 'div', null, 'rail');
+  const contents = button(rail, 'Course content', () => switchRail(false));
+  const assistant = button(rail, 'Study assistant', () => switchRail(true));
+  assistant.prepend(icon(assistant, 'spark'));
+  const mobile = window.matchMedia('(max-width: 800px)');
+  const toggle = tool(header, 'panel', 'Course content', () => setRail(nav.hidden));
+  function setRail(open) {
+    nav.hidden = !open;
+    layout.classList.toggle('wide', !open);
+    toggle.setAttribute('aria-expanded', open);
+    if (open && mobile.matches) nav.scrollIntoView();
+  }
+  tool(rail, 'close', 'Hide panel', () => {
+    setRail(false);
+    toggle.focus();
+  });
+  setRail(!mobile.matches);
+  const outline = el(nav, 'div', null, 'outlinePanel');
+  const helper = el(nav, 'div', null, 'helper');
+  function switchRail(chat) {
+    contents.setAttribute('aria-pressed', !chat);
+    assistant.setAttribute('aria-pressed', chat);
+    outline.hidden = chat;
+    helper.hidden = !chat;
+  }
+  switchRail(false);
+  el(helper, 'h3', 'Ask about this lesson');
+  el(
+    helper,
+    'p',
+    'Prepare a question here, then paste the prompt into your preferred AI tool. Nothing is sent automatically.',
+  );
+  function editor(parent, id, label) {
+    const k = key(c, l) + ':' + id;
+    const box = el(parent, 'textarea');
+    box.placeholder = label;
+    box.setAttribute('aria-label', label);
+    box.value = load(k) || '';
+    const feedback = el(parent, 'small', 'Saved locally in this browser when available.');
+    box.oninput = () => {
+      save(k, box.value);
+      feedback.textContent =
+        load(k) === box.value
+          ? 'Saved in this browser'
+          : 'Unable to save. Copy your text before leaving.';
+    };
+    return box;
+  }
+  const question = editor(helper, 'question', 'What would you like to explore?');
+  const result = el(helper, 'textarea');
+  result.hidden = true;
+  result.readOnly = true;
+  result.setAttribute('aria-label', 'Tutor prompt');
+  button(
+    helper,
+    'Prepare prompt',
+    () => {
+      result.value = [
+        'Tutor me on ' + c.title + ' — ' + l.title,
+        l.goal,
+        l.body.slice(0, 3000),
+        question.value.trim() || 'Give me a worked example.',
+        'End with a question that brings me back to this lesson.',
+      ].join('\n\n');
+      result.hidden = false;
+      result.focus();
+      result.select();
+    },
+    'primary',
+  );
+  button(outline, '← All courses', library, 'back');
   const groups = [...new Set(items.map((x) => x.group))];
   if (groups.length > 1)
     select(
-      nav,
+      outline,
       'Course section',
       groups.map((g) => [
         g,
@@ -390,11 +587,13 @@ function lesson(c, l) {
           items.find((x) => x.group === g),
         ),
     );
-  const search = el(nav, 'input');
+  const search = el(outline, 'input');
   search.placeholder = 'Search all lesson titles';
   search.setAttribute('aria-label', search.placeholder);
-  const list = el(nav, 'div');
+  const list = el(outline, 'div', null, 'list');
   function menu() {
+    counter.textContent =
+      items.filter((v) => complete(c, v)).length + ' / ' + items.length + ' complete';
     list.replaceChildren();
     const q = search.value.toLowerCase().trim();
     const matches = items.filter((v) =>
@@ -405,37 +604,110 @@ function lesson(c, l) {
     if (!matches.length) el(list, 'p', 'No matching lesson');
     matches.forEach((v) => {
       const b = button(list, null, () => lesson(c, v));
-      if (v.kind) el(b, 'small', (v.session || v.group) + ' · ' + v.kind.replace('-student', ''));
-      el(b, 'span', (complete(c, v) ? '✓ ' : '') + v.title);
+      const box = el(b, 'span', null, 'box');
+      if (complete(c, v)) {
+        icon(box, 'check');
+        b.setAttribute('aria-label', v.title + ' · Completed');
+      }
+      const description = el(b, 'span');
+      el(description, 'span', items.indexOf(v) + 1 + '. ' + v.title);
+      const meta = el(description, 'small');
+      icon(meta, 'page');
+      el(
+        meta,
+        'span',
+        v.kind
+          ? (v.session || v.group || 'Lesson') + ' · ' + v.kind.replace('-student', '')
+          : 'Reading · ' + Math.max(1, Math.ceil(v.body.split(/\s+/).length / 210)) + ' min',
+      );
       if (v === l) b.setAttribute('aria-current', 'step');
     });
     if (!q)
-      nav.scrollTop = Math.max(
+      list.scrollTop = Math.max(
         0,
-        (list.querySelector('[aria-current]')?.offsetTop || 0) - nav.clientHeight / 2,
+        (list.querySelector('[aria-current]')?.offsetTop || 0) - list.clientHeight / 2,
       );
   }
   search.oninput = menu;
   menu();
-  if (isBoot(c)) bootTools(a, c, l);
-  if (isPip(c)) pipTools(a, l);
+  const stage = el(a, 'div', null, 'stage');
+  const slide = el(stage, 'div', null, 'slide');
+  slide.tabIndex = 0;
+  slide.setAttribute('role', 'region');
+  slide.setAttribute('aria-label', 'Lesson reading');
+  const paper = el(slide, 'div', null, 'paper');
   const status = el(
-    a,
+    paper,
     'div',
     isPip(c) ? summary() : 'Lesson ' + (i + 1) + ' of ' + items.length,
     'pill',
   );
   status.setAttribute('role', 'status');
-  el(a, 'h1', l.title);
-  el(a, 'p', l.goal, 'goal');
+  el(paper, 'h1', l.title);
+  reading(paper, isBoot(c) ? l.body.replace(/^#{1,2} .+\n/, '') : l.body);
+  if (i > 0)
+    tool(stage, 'prev', 'Previous lesson', () => lesson(c, items[i - 1])).classList.add('prev');
+  if (i < items.length - 1)
+    tool(stage, 'next', 'Next lesson', () => lesson(c, items[i + 1])).classList.add('next');
+  function updateOverflow() {
+    slide.classList.toggle('more', slide.scrollHeight - slide.scrollTop - slide.clientHeight > 4);
+  }
+  slide.onscroll = updateOverflow;
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(slide);
+    observer.observe(paper);
+    root.cleanup = () => observer.disconnect();
+  }
+  const bar = el(stage, 'div', null, 'bar');
+  const line = el(bar, 'progress');
+  line.max = items.length;
+  line.value = i + 1;
+  line.setAttribute('aria-label', 'Lesson position');
+  icon(bar, 'book');
+  el(bar, 'span', i + 1 + ' / ' + items.length);
+  const font = tool(bar, 'text', 'Larger text', () => {
+    font.setAttribute('aria-pressed', paper.classList.toggle('large'));
+  });
+  const expand = tool(bar, 'expand', 'Expand reading', () => {
+    expand.setAttribute('aria-pressed', stage.classList.toggle('expanded'));
+  });
+  const tabs = el(a, 'div', null, 'tabs');
+  const body = el(a, 'div', null, 'body');
+  const overview = el(body, 'div');
+  el(overview, 'h2', l.goal, 'goal');
+  if (isBoot(c)) bootTools(overview, c, l);
+  if (isPip(c)) pipTools(overview, l);
+  const notes = el(body, 'div');
+  el(notes, 'h2', 'Lesson notes');
+  editor(notes, 'notes', 'Write a note for this lesson…');
+  function tab(name, panel) {
+    const btn = button(tabs, name, () => {
+      for (const child of body.children) child.hidden = child !== panel;
+      for (const child of tabs.children) child.setAttribute('aria-pressed', child === btn);
+      if (tabs.getBoundingClientRect().bottom > innerHeight - 120) tabs.scrollIntoView();
+    });
+    return btn;
+  }
+  const all = tab('Overview', overview);
+  all.setAttribute('aria-pressed', 'true');
+  notes.hidden = true;
+  tab('Notes', notes);
+  function jump(name, target) {
+    button(tabs, name, () => {
+      all.click();
+      target.scrollIntoView({ block: 'start' });
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    });
+  }
   if (l.requires?.length) {
-    el(a, 'small', 'Recommended first');
+    el(overview, 'small', 'Recommended first');
     for (const id of l.requires) {
       const prereq = items.find((v) => v.id === id);
-      button(a, prereq.title, () => lesson(c, prereq), 'outline');
+      button(overview, prereq.title, () => lesson(c, prereq), 'outline');
     }
   }
-  reading(a, isBoot(c) ? l.body.replace(/^#{1,2} .+\n/, '') : l.body);
   const ticks = [];
   function redraw() {
     status.textContent = summary();
@@ -452,8 +724,8 @@ function lesson(c, l) {
     redraw();
   }
   for (const part of l.parts || []) {
-    reading(a, part.body);
-    const tick = button(a, '', () => update(part), 'outline');
+    reading(overview, part.body);
+    const tick = button(overview, '', () => update(part), 'outline');
     ticks.push(() => {
       tick.disabled = !!(
         isModule ? record.modules[l.id]?.sections : record.projects[l.id]?.steps
@@ -467,16 +739,18 @@ function lesson(c, l) {
   }
   ticks.forEach((fn) => fn());
   if (!isBoot(c)) {
-    const task = el(a, 'section');
-    el(task, 'small', 'Practice');
+    const task = el(overview, 'section');
+    jump('Practice', task);
+    el(task, 'h2', 'Practice');
     reading(task, l.practice);
     el(task, 'strong', 'Show what you learned');
     reading(task, l.evidence);
   }
-  if (isBoot(c) && ['project', 'assessment', 'walkthrough'].includes(l.kind)) submission(a, c, l);
-  el(a, 'h2', 'Sources');
+  if (isBoot(c) && ['project', 'assessment', 'walkthrough'].includes(l.kind))
+    submission(overview, c, l);
+  const sources = el(overview, 'h2', 'Sources');
   for (const s of l.sources) {
-    const p = el(a, 'p');
+    const p = el(overview, 'p');
     if (s.url) {
       const link = el(p, 'a', s.title);
       link.href = s.url;
@@ -484,8 +758,10 @@ function lesson(c, l) {
       link.target = '_blank';
     } else p.textContent = s.title;
   }
+  if (l.questions.length) jump('Knowledge check', el(overview, 'h2', 'Knowledge check'));
+  jump('Resources', sources);
   const checks = l.questions.map((q, j) => {
-    const group = el(a, 'fieldset');
+    const group = el(overview, 'fieldset');
     el(group, 'legend', q.ask);
     q.options.forEach((o, k) => {
       const label = el(group, 'label'),
@@ -504,7 +780,7 @@ function lesson(c, l) {
       return ok;
     };
   });
-  const msg = el(a, 'p');
+  const msg = el(overview, 'p');
   msg.setAttribute('role', 'status');
   function grade() {
     const results = checks.map((fn) => fn()),
@@ -515,9 +791,9 @@ function lesson(c, l) {
       (isModule ? ' ' + summary() : '');
     return passed;
   }
-  if (checks.length) button(a, 'Check answers', grade, 'outline');
+  if (checks.length) button(overview, 'Check answers', grade, 'outline');
   button(
-    a,
+    overview,
     complete(c, l)
       ? 'Already complete • Continue →'
       : l.kind === 'project' && isPip(c)
@@ -534,6 +810,6 @@ function lesson(c, l) {
     },
     'primary',
   );
-  el(a, 'small', 'Self-reported progress');
+  el(overview, 'small', 'Self-reported progress');
 }
 library();

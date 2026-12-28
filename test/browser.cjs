@@ -19,6 +19,26 @@ const { pathToFileURL } = require('node:url');
     await page.reload();
     assert.match(await page.locator('main').innerText(), /1 \/ 1/);
     console.log('quiz retry, completion, reload OK');
+    await page.getByText('Completed', { exact: true }).click();
+    await page.locator('.card').click();
+    await page.getByText('Notes', { exact: true }).click();
+    const notes = page.getByPlaceholder('Write a note for this lesson…');
+    await notes.fill('Try another example');
+    await page.reload();
+    await page.locator('.card').click();
+    await page.getByText('Notes', { exact: true }).click();
+    assert.equal(await notes.inputValue(), 'Try another example');
+    await page.getByText('Study assistant', { exact: true }).click();
+    await page.getByText('Prepare prompt', { exact: true }).click();
+    assert.match(await page.getByLabel('Tutor prompt').inputValue(), /Tutor me on/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.locator('.card').click();
+    assert.equal(await page.locator('nav').isVisible(), false);
+    await page.locator('header .tool').click();
+    await page.locator('nav').waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    console.log('Library filters, local notes, tutor prompt and mobile panel OK');
     if (process.argv[2]) {
       await open(process.argv[2]);
       for (const width of [1280, 390]) {
@@ -31,12 +51,13 @@ const { pathToFileURL } = require('node:url');
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             true,
           );
-          await page.getByText('← All courses').click();
+          await page.getByLabel('Discendry library').click();
         }
       }
+      await page.setViewportSize({ width: 1280, height: 840 });
       const click = (name) => page.getByText(name, { exact: true }).first().click();
       await click('Pip Academy');
-      await click('Mark section read');
+      await page.getByText('Mark section read', { exact: true }).first().click();
       await page
         .getByText(/^10 points/)
         .first()
@@ -50,7 +71,7 @@ const { pathToFileURL } = require('node:url');
       await page.getByText(/^All correct/).waitFor();
       await page.getByLabel('Course section').selectOption('projects');
       await page.locator('nav button').filter({ hasText: 'projects · project' }).first().click();
-      await click('Complete step');
+      await page.getByText('Complete step', { exact: true }).first().click();
       await page.reload();
       const progress = await page.evaluate(() =>
         JSON.parse(localStorage.getItem('discendry:pip:v1')),

@@ -15,6 +15,12 @@ npm run demo
 
 Open `demo.html` in your browser. Try the knowledge check and reload the page. Progress is saved in browser storage when available. Use the same browser and path. Some browsers restrict storage for local files. Clearing storage removes progress.
 
+## Study in the player
+
+Search the library or filter by progress. Open a lesson to see the reading and course outline. The panel button in the header opens the outline on small screens. The side arrows move between lessons without marking them complete. The purple line shows your position, while the header counts completed lessons.
+
+Notes and draft questions stay in browser storage for the current course and lesson. They are private to the browser profile, separate from the HTML export and Pip progress sync. Avoid entering sensitive information on a shared device. The study assistant prepares a prompt for you to review and paste into a tutor of your choice. It does not call a provider.
+
 ## Use a coding agent
 
 For Codex, point your agent to [the skill](skills/discendry/SKILL.md) or copy the entire `skills/discendry` directory into a project’s `.agents/skills/` folder. For Claude Code, launch `claude --plugin-dir /absolute/path/to/discendry`. This preview includes plugin manifests for both. It has not been submitted to a directory.
