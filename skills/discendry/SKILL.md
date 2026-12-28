@@ -21,6 +21,10 @@ Identify the goal, baseline, available time and intended audience. Ask only for 
 6. Run `node SCRIPT build courses preview-v1.html` for the first preview. On later additions use `node SCRIPT refresh courses preview-v1.html` at the same path to retain browser progress. Open locally when requested. Confirm navigation, quiz feedback and saved progress if a browser is available. Return the file and any remaining uncertainties.
 7. To share, run `node SCRIPT build courses share-v1.html course-id` with the explicit course ID. Inspect the output for unintended content. Quiz answers are visible in the HTML. Do not include graded exam keys. Publishing or sending requires explicit destination and authorization.
 
+## Existing academies
+
+Use the adjacent scripts/import.mjs with `pip MODULES_DIR NEW_COURSE_DIR` or `bootcamp CURRICULUM_ROOT NEW_COURSE_DIR [STUDENT_LINKS_JSON]`. Run from trusted sources. Keep the entire course directory private. Check starter archives, student permissions, both tracks and deadlines. Preserve previous previews and compare IDs before an upgrade. Use separate learner browser profiles. Account sync is an explicit learner action. A submission download is a draft until delivered through the assigned channel.
+
 ## Example format
 
 ```json

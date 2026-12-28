@@ -13,6 +13,15 @@
 - CodeWithMike — include track selection, accessible lab starter bundles, deadlines with time zones, and a student-only submission path. Review every asset against its source. Keep instructor grading outside the public bundle.
 - Pilot one week with a student on a clean device. Validate that the Hello World artifact runs and the student can explain it independently.
 
+### Release checklist
+
+The local integration is ready for a supervised pilot. Keep existing websites serving learners during validation.
+
+- Confirm both student form destinations with the instructor. Check student permissions, accommodations and the cohort start date.
+- Test account sync with an isolated signed-in staging account. Confirm an older read and a new project step survive a second browser sync. Check sign-out on a shared device.
+- Use a fresh browser profile and a clean student device. Follow orientation for one week. Download the starter using the keyboard, run the artifact, send a practice submission and confirm receipt. Check the Mobile workflow on a supported device.
+- Ask the learner to explain a change and predict the result of another change without coaching. Record blockers and evidence separately from the course. Require a successful independent demonstration and review of the student materials before switching traffic.
+
 ## 3 • Prove personal curriculum generation
 - Trial the skill in clean Codex and Claude Code installs. Start with a baseline task. Compare sources and log disagreements. Trace every outcome to practice and a novel assessment.
 - Have a second reviewer verify accuracy, rights, rubrics and accessibility. Measure retention with a delayed independent task.

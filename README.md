@@ -46,10 +46,29 @@ Use only source material you are allowed to process. No proprietary course packs
 
 ```sh
 node skills/discendry/scripts/import.mjs pip /path/to/pip-academy/modules ../my-courses
-node skills/discendry/scripts/import.mjs sprint0 /path/to/curriculum ../my-courses
+node skills/discendry/scripts/import.mjs bootcamp /path/to/curriculum ../my-courses
+node skills/discendry/scripts/course.mjs build ../my-courses ../academies.html
 ```
 
-The Pip adapter imports lesson text, checks and references and adds generic practice prompts. The Sprint 0 adapter reads an allowlist of student materials and checks audience labels. It renders basic Markdown. Attached files, grading, full Markdown links, original account scores and project bundles are outside this preview. Check every adapted reading before release.
+### Pip Academy
+
+Keep the projects folder beside modules. The player includes readings, knowledge checks, project steps and build prompts. Reading all sections completes a module. Passing the check earns separate credit. Project progress stays separate from lesson points.
+
+Open **Pip progress & account** to carry progress between files. On a signed-in Pip origin, the sync button merges browser and account progress through the existing lesson and project endpoints. Use a separate browser profile per learner. Sync can add progress to an account and cannot undo it. A file opened from disk uses local progress only.
+
+### CodeWithMike Academy
+
+Use a trusted Git checkout and install Git and Info-ZIP. The importer reads tracked paths from the working tree. Use `sprint0` in place of `bootcamp` for orientation alone. Import into a fresh directory for upgrades. Back up your old preview and course files, then refresh at the same path. The full course recognizes earlier orientation completions.
+
+Select Web or Mobile and enter the Monday of orientation week. The standard schedule assumes consecutive weeks. The player shows Eastern cutoffs and the device’s local time. Cohort changes and accommodations take precedence. Lab starters and exercise files are ZIP downloads with a file list. Assigned variants and grading stay with instructors.
+
+Students can prepare a response locally and use their assigned form or repository for delivery. A downloaded draft does not count as a hand-in. To add student links, pass a fourth argument after the output directory to the bootcamp importer. Use a private JSON file keyed by activity ID, for example
+
+```json
+{"asmt-s0-1":{"web":"https://example.org/web-form","mobile":"https://example.org/mobile-form"}}
+```
+
+Both URLs are visible to anyone with the file. Use student-facing links with access controlled at the destination. Never embed invitation tokens, staff links or student records. Markdown support covers headings, fenced code, simple tables, emphasis and basic HTTPS links. Review adapted content before distribution.
 
 ## Sharing and privacy
 
@@ -58,3 +77,5 @@ The HTML contains the included course text and all quiz answers. Share a reviewe
 ## Development
 
 Run `npm test` for the CLI checks. With Playwright and Chrome available, run `node test/browser.cjs` after building the demo. Pass a local two-academy HTML path as an optional argument for desktop and mobile checks. See [the delivery plan](PLAN.md).
+
+For private integration checks, run `node test/parity.mjs /path/to/pip-web /path/to/imported-courses` against a trusted checkout. Run the original site's academy contracts separately. The optional browser test uses simulated account endpoints and checks a sample Web starter with small edits. It requires Chrome, Playwright and unzip.
